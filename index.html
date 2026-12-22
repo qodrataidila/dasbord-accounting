@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AK investment</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bgDark: '#0b0e14',
+            cardDark: '#121826',
+            borderDark: '#1f2937',
+            accentGreen: '#10b981',
+            accentBlue: '#3b82f6',
+            accentRed: '#ef4444',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#06080d]">
+
+  <!-- PIN Lock Screen Overlay -->
+  <div id="pin-overlay" class="fixed inset-0 z-[100] bg-[#06080d] flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-cardDark border border-borderDark rounded-2xl p-6 text-center space-y-5 shadow-2xl">
+      <div class="flex flex-col items-center space-y-2">
+        <div class="w-12 h-12 rounded-xl bg-accentGreen/15 border border-accentGreen/35 flex items-center justify-center text-accentGreen">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="AK investment logo">
+            <path d="M5 20L12 4L19 20" />
+            <path d="M3.5 13.5C8.5 12.2 15.5 12.2 20.5 13.5" />
+          </svg>
+        </div>
+        <h2 class="text-base font-bold text-white tracking-tight">AK investment</h2>
+        <p class="text-[11px] text-gray-400">Masukkan 6 digit PIN untuk mengakses Dashboard</p>
+      </div>
+
+      <form onsubmit="verifyPin(event)" class="space-y-3">
+        <div>
+          <input
+            id="pin-input"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            autocomplete="off"
+            placeholder="••••••"
+            autofocus
+            class="w-full bg-bgDark border border-borderDark rounded-xl px-3 py-3 text-center text-xl font-bold tracking-[0.5em] text-white focus:outline-none focus:border-accentGreen tabular-nums"
+          />
+          <p id="pin-error" class="text-[11px] text-accentRed mt-2 hidden">PIN salah! Silakan coba lagi.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-accentGreen hover:bg-emerald-400 text-bgDark font-bold text-xs transition">
+          Masuk ke Dashboard
+        </button>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Responsive App Container: Mobile (bottom nav) & Desktop (sidebar on left) -->
+  <div class="w-full md:flex min-h-screen bg-bgDark relative">
+
+    <!-- Desktop Sidebar Navigation (hidden on mobile, visible md+) -->
+    <aside class="hidden md:flex md:flex-col md:w-60 lg:w-64 md:fixed md:inset-y-0 md:left-0 bg-cardDark border-r border-borderDark z-40 p-4 justify-between">
+      <div class="space-y-6">
+        <!-- Brand Logo & Name -->
+        <div class="flex items-center gap-2.5 px-1">
+          <div class="w-9 h-9 rounded-lg bg-accentGreen/15 border border-accentGreen/35 flex items-center justify-center text-accentGreen shrink-0">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="AK investment logo">
+              <path d="M5 20L12 4L19 20" />
+              <path d="M3.5 13.5C8.5 12.2 15.5 12.2 20.5 13.5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-sm font-semibold tracking-tight leading-none text-white">AK investment</h1>
+            <p class="text-[11px] text-gray-400 mt-0.5">Trading Journal</p>
+          </div>
+        </div>
+
+        <!-- Sidebar Menu Buttons -->
+        <nav class="space-y-1.5">
+          <button onclick="switchTab('dashboard')" id="side-dashboard" class="side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium bg-accentBlue/15 text-accentBlue border border-accentBlue/25 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            <span>Dashboard</span>
+          </button>
+          <button onclick="switchTab('tradelog')" id="side-tradelog" class="side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 border border-transparent transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Trade Log</span>
+          </button>
+          <button onclick="switchTab('import')" id="side-import" class="side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 border border-transparent transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span>Import</span>
+          </button>
+          <button onclick="switchTab('cashflow')" id="side-cashflow" class="side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 border border-transparent transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            <span>Cashflow</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Desktop Sidebar Quick Actions & Rate Status -->
+      <div class="space-y-2.5 pt-4 border-t border-borderDark">
+        <div class="bg-bgDark border border-borderDark rounded-lg px-2.5 py-2">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="text-gray-400">Kurs USD/IDR</span>
+            <button onclick="fetchLiveRate()" class="text-accentBlue hover:underline">Refresh</button>
+          </div>
+          <p id="sidebar-rate-text" class="text-xs font-bold text-white tabular-nums mt-0.5">Rp 16.000</p>
+          <p id="sidebar-rate-status" class="text-[9px] text-amber-400 mt-0.5">Memuat kurs live...</p>
+        </div>
+        <button onclick="openAddTradeModal()" class="w-full text-xs py-2 rounded-lg bg-accentGreen text-bgDark font-semibold hover:bg-emerald-400 transition">+ Tambah Trade</button>
+        <button onclick="resetEmptyData()" class="w-full text-xs py-2 rounded-lg border border-borderDark text-gray-400 hover:text-white transition">Kosongkan Data</button>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper (offset left on desktop for sidebar) -->
+    <div class="w-full md:pl-60 lg:pl-64 flex flex-col min-h-screen pb-20 md:pb-8">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-30 bg-bgDark/90 backdrop-blur-md border-b border-borderDark px-4 md:px-6 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="md:hidden w-8 h-8 rounded-lg bg-accentGreen/15 border border-accentGreen/35 flex items-center justify-center text-accentGreen">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="AK investment logo">
+              <path d="M5 20L12 4L19 20" />
+              <path d="M3.5 13.5C8.5 12.2 15.5 12.2 20.5 13.5" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="md:hidden text-sm font-semibold tracking-tight leading-none">AK investment</h1>
+            <p id="header-subtitle" class="text-[11px] md:text-base md:font-semibold md:text-white text-gray-400 mt-0.5 md:mt-0">Dashboard & BEP</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="live-rate-badge" onclick="fetchLiveRate()" class="cursor-pointer text-[10px] px-2 py-1 rounded-md bg-cardDark border border-borderDark text-gray-300 tabular-nums">1 USD = Rp 16.000</span>
+          <button onclick="openAddTradeModal()" class="md:hidden text-[10px] px-2.5 py-1 rounded-md bg-accentGreen/15 border border-accentGreen/35 text-accentGreen hover:bg-accentGreen/25 transition font-medium">+ Trade</button>
+        </div>
+      </header>
+
+      <!-- Main Content Views -->
+      <main class="flex-1 w-full max-w-6xl mx-auto overflow-y-auto px-4 md:px-6 pt-3 md:pt-5 pb-6 space-y-4">
+
+        <!-- VIEW 1: DASHBOARD & BEP -->
+        <section id="view-dashboard" class="space-y-4">
+          <!-- KPI Grid: 2x2 on mobile, 4 cols on desktop -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Gross Profit</p>
+              <p id="kpi-gross" class="text-lg font-bold text-accentGreen tabular-nums mt-0.5">$0.00</p>
+              <p id="kpi-gross-idr" class="text-[10px] text-gray-400 tabular-nums mt-0.5">≈ Rp 0</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Net Profit (PnL)</p>
+              <p id="kpi-net" class="text-lg font-bold text-white tabular-nums mt-0.5">$0.00</p>
+              <p id="kpi-net-idr" class="text-[10px] text-gray-400 tabular-nums mt-0.5">≈ Rp 0</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Real Cash Masuk Bank</p>
+              <p id="kpi-settled-idr" class="text-base font-bold text-accentBlue tabular-nums mt-0.5">Rp 0</p>
+              <p class="text-[10px] text-gray-500 mt-0.5">WD eksternal selesai</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Modal Bersih (Net Deposit)</p>
+              <p id="kpi-capital-usd" class="text-base font-bold text-white tabular-nums mt-0.5">$0.00</p>
+              <p id="kpi-capital-idr" class="text-[10px] text-gray-400 tabular-nums mt-0.5">≈ Rp 0</p>
+            </div>
+          </div>
+
+          <!-- Winrate Donut Chart + Win / Lose / Draw / Total Columns -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+            <!-- Donut Card -->
+            <div class="lg:col-span-5 bg-cardDark border border-borderDark rounded-xl p-4 flex flex-col items-center justify-center relative">
+              <div class="w-full flex items-center justify-between mb-2">
+                <h2 class="text-xs font-semibold text-gray-200">Persentase Winrate</h2>
+                <span id="kpi-bep-wr" class="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-300">BEP WR: 33.3%</span>
+              </div>
+              <div class="relative w-44 h-44">
+                <canvas id="winrateDonutChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span id="donut-wr-text" class="text-2xl font-bold text-white tabular-nums">0%</span>
+                  <span class="text-[10px] text-gray-400">Winrate</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Stats Columns beside Donut -->
+            <div class="lg:col-span-7 grid grid-cols-2 gap-3">
+              <div class="bg-cardDark border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-xs text-gray-400">Total Win</span>
+                <p id="stat-win-count" class="text-2xl font-bold text-accentGreen tabular-nums mt-1">0</p>
+                <span id="stat-win-pct" class="text-[11px] text-accentGreen/80 mt-1">0% dari total</span>
+              </div>
+              <div class="bg-cardDark border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-xs text-gray-400">Total Lose</span>
+                <p id="stat-loss-count" class="text-2xl font-bold text-accentRed tabular-nums mt-1">0</p>
+                <span id="stat-loss-pct" class="text-[11px] text-accentRed/80 mt-1">0% dari total</span>
+              </div>
+              <div class="bg-cardDark border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-xs text-gray-400">Total Draw (BE)</span>
+                <p id="stat-draw-count" class="text-2xl font-bold text-gray-300 tabular-nums mt-1">0</p>
+                <span id="stat-draw-pct" class="text-[11px] text-gray-400 mt-1">0% dari total</span>
+              </div>
+              <div class="bg-cardDark border border-borderDark rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-xs text-gray-400">Total Transaksi</span>
+                <p id="stat-total-count" class="text-2xl font-bold text-accentBlue tabular-nums mt-1">0</p>
+                <span id="kpi-expectancy" class="text-[11px] text-gray-400 tabular-nums mt-1">Expectancy: $0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Line Profit Growth Chart (Custom Period by Date) -->
+          <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-xs font-semibold text-gray-200">Pertumbuhan Profit (Line)</h2>
+                <p id="period-summary" class="text-[10px] text-gray-400 tabular-nums">Belum ada data profit pada periode ini</p>
+              </div>
+              <span id="trend-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">Datar</span>
+            </div>
+
+            <div class="grid grid-cols-2 md:max-w-md gap-2 pt-0.5">
+              <div>
+                <label class="block text-[10px] text-gray-400 mb-0.5">Dari Tanggal</label>
+                <input id="period-start" type="date" onchange="renderDashboard()" class="w-full bg-bgDark border border-borderDark rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-accentBlue" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-gray-400 mb-0.5">Sampai Tanggal</label>
+                <input id="period-end" type="date" onchange="renderDashboard()" class="w-full bg-bgDark border border-borderDark rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-accentBlue" />
+              </div>
+            </div>
+
+            <div class="h-48 md:h-56 w-full">
+              <canvas id="profitLineChart"></canvas>
+            </div>
+          </div>
+
+          <!-- BEP Recovery / ROE Status Card -->
+          <div id="bep-roe-card" class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-xs font-semibold text-gray-200">Status BEP & ROE Modal Trading</h2>
+              <span id="bep-roe-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300">Netral</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
+              <div class="bg-bgDark border border-borderDark rounded-lg p-3">
+                <p id="bep-roe-label" class="text-[11px] text-gray-400">Kebutuhan Profit untuk BEP</p>
+                <p id="bep-roe-value-usd" class="text-xl font-bold text-white tabular-nums mt-0.5">$0.00</p>
+                <p id="bep-roe-value-idr" class="text-[11px] text-gray-400 tabular-nums mt-0.5">≈ Rp 0</p>
+              </div>
+              <div class="bg-bgDark border border-borderDark rounded-lg p-3 flex flex-col justify-center">
+                <p id="bep-roe-note" class="text-xs text-gray-300">Belum ada catatan transaksi trading. Impor file transaksi di menu Import untuk mulai menghitung BEP atau ROE.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: IMPORT DATA (2 Separate Attach Menus) -->
+        <section id="view-import" class="hidden space-y-4">
+          <!-- Shared Account Type & Live Rate Settings -->
+          <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Pengaturan Akun & Kurs Sebelum Upload</h2>
+                <p class="text-[11px] text-gray-400">Pilih file terlebih dahulu, atur tipe akun sesuai file Exness/MT5, lalu tekan tombol <strong>Upload & Proses</strong>.</p>
+              </div>
+              <div class="flex items-center gap-2 bg-bgDark border border-borderDark rounded-lg px-2.5 py-1.5">
+                <span class="text-[10px] text-gray-400">Kurs USD/IDR:</span>
+                <input id="opt-idr-rate" type="number" value="16000" min="1" onchange="onManualRateChange()" class="w-24 bg-transparent text-xs font-semibold text-white text-right tabular-nums focus:outline-none" />
+                <button onclick="fetchLiveRate()" class="text-[10px] px-2 py-0.5 rounded bg-accentBlue/20 text-accentBlue hover:bg-accentBlue/30">Live</button>
+              </div>
+            </div>
+            <p id="rate-fetch-info" class="text-[10px] text-gray-500">Kurs akan diperbarui otomatis secara real-time saat online (fallback ke angka manual).</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <!-- MENU ATTACH 1: TRANSAKSI PAIR -->
+            <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">1. Import Transaksi Pair</h3>
+                  <p class="text-[11px] text-gray-400">Auto-detect pair (BTCUSD, XAUUSD, EURUSD, dll.)</p>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-accentGreen/15 text-accentGreen">Trades</span>
+              </div>
+
+              <!-- File Picker -->
+              <label for="file-trades" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-700 hover:border-accentGreen rounded-xl p-5 transition text-center">
+                <div class="w-9 h-9 rounded-full bg-accentGreen/15 text-accentGreen flex items-center justify-center mb-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                </div>
+                <p id="selected-trades-name" class="text-xs font-semibold text-gray-200">Pilih file transaksi (.xlsx, .xls, .csv)</p>
+                <p class="text-[10px] text-gray-400 mt-0.5">File tidak langsung diimpor sebelum menekan tombol Upload</p>
+                <input id="file-trades" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="onTradesFileSelected(event)" />
+              </label>
+
+              <!-- Account Type Selector for Trades -->
+              <div class="space-y-1.5">
+                <label class="block text-[11px] font-medium text-gray-300">Tipe Akun File Transaksi:</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex items-center gap-2 bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 cursor-pointer">
+                    <input type="radio" name="tradeAccountCurrency" value="USD" checked class="accent-accentGreen" />
+                    <span class="text-[11px] text-gray-200">Standard (USD)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 cursor-pointer">
+                    <input type="radio" name="tradeAccountCurrency" value="USC" class="accent-accentGreen" />
+                    <span class="text-[11px] text-amber-300">Cent (USC → ÷100)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 cursor-pointer">
+                    <input type="radio" name="tradeAccountCurrency" value="IDR" class="accent-accentGreen" />
+                    <span class="text-[11px] text-gray-200">Standard (IDR)</span>
+                  </label>
+                  <label class="flex items-center gap-2 bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 cursor-pointer">
+                    <input type="radio" name="tradeAccountCurrency" value="IDC" class="accent-accentGreen" />
+                    <span class="text-[11px] text-amber-300">Cent (IDC → ÷100)</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-xs text-gray-300">
+                <span>Auto-Deduplicate by Ticket ID</span>
+                <input type="checkbox" id="opt-dedup" checked class="accent-accentGreen w-4 h-4" />
+              </div>
+
+              <button onclick="processTradesUpload()" class="w-full py-2.5 rounded-xl bg-accentGreen hover:bg-emerald-400 text-bgDark font-bold text-xs transition">
+                Upload & Proses Transaksi Pair
+              </button>
+              <p id="import-trades-status" class="text-[11px] text-gray-400 text-center">Menunggu file dipilih.</p>
+            </div>
+
+            <!-- MENU ATTACH 2: DEPOSIT / WD & MUTASI EXNESS (INPUT MANUAL + IMPORT FILE) -->
+            <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="text-sm font-semibold text-white">2. Deposit, WD & Transfer Account</h3>
+                  <p class="text-[11px] text-gray-400">Input manual (IDR/USD/IDC/USC) atau import file</p>
+                </div>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-accentBlue/15 text-accentBlue">Cashflow</span>
+              </div>
+
+              <!-- Form Input Manual Deposit / WD / Transfer Account -->
+              <div class="bg-bgDark border border-borderDark rounded-xl p-3 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-white">Input Manual Deposit / WD</span>
+                  <span class="text-[9px] px-1.5 py-0.5 rounded bg-accentBlue/15 text-accentBlue">Exness</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Jenis Transaksi</label>
+                    <select id="manual-cf-kind" onchange="onManualCfKindChange()" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-accentBlue">
+                      <option value="DEPOSIT">Deposit (Eksternal)</option>
+                      <option value="WD">Withdraw / WD (Eksternal)</option>
+                      <option value="INTERNAL">Transfer Account (Internal)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Tanggal</label>
+                    <input id="manual-cf-date" type="date" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-accentBlue" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Mata Uang Akun</label>
+                    <select id="manual-cf-currency" onchange="updateManualCfPreview()" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-accentBlue">
+                      <option value="IDR">IDR (Rupiah)</option>
+                      <option value="USD">USD (Dollar)</option>
+                      <option value="IDC">IDC (Cent IDR → ÷100)</option>
+                      <option value="USC">USC (Cent USD → ÷100)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Nominal</label>
+                    <input id="manual-cf-amount" type="number" step="any" min="0" placeholder="0" oninput="updateManualCfPreview()" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white tabular-nums focus:outline-none focus:border-accentBlue" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Metode / Keterangan</label>
+                    <input id="manual-cf-method" type="text" placeholder="mis. QRIS / BCA / Akun Cent" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-accentBlue" />
+                  </div>
+                  <div id="manual-cf-status-wrap" class="hidden">
+                    <label class="block text-[10px] text-gray-400 mb-0.5">Status WD</label>
+                    <select id="manual-cf-status" class="w-full bg-cardDark border border-borderDark rounded-lg px-2 py-1.5 text-[11px] text-white focus:outline-none focus:border-accentBlue">
+                      <option value="SETTLED">Settled (Masuk Bank)</option>
+                      <option value="PENDING">Pending Settlement</option>
+                    </select>
+                  </div>
+                </div>
+
+                <p id="manual-cf-preview" class="text-[10px] text-gray-400 tabular-nums">Konversi: $0.00 ≈ Rp 0</p>
+
+                <button onclick="addManualCashflow()" class="w-full py-2 rounded-lg bg-accentBlue hover:bg-blue-500 text-white font-semibold text-xs transition">
+                  + Simpan Deposit / WD Manual
+                </button>
+                <p id="manual-cf-msg" class="text-[11px] text-center hidden"></p>
+              </div>
+
+              <!-- Opsi Import File (jika tersedia) -->
+              <details class="bg-bgDark/60 border border-borderDark rounded-xl p-2.5">
+                <summary class="cursor-pointer text-[11px] font-medium text-gray-300 select-none">Import dari file (.xlsx, .xls, .csv) — Opsional</summary>
+                <div class="space-y-2.5 pt-2.5">
+                  <label for="file-cashflow" class="cursor-pointer flex flex-col items-center justify-center border-2 border-dashed border-gray-700 hover:border-accentBlue rounded-xl p-4 transition text-center">
+                    <p id="selected-cf-name" class="text-xs font-semibold text-gray-200">Pilih file riwayat Deposit/WD (.xlsx, .xls, .csv)</p>
+                    <p class="text-[10px] text-gray-400 mt-0.5">Transfer Standard ↔ Cent otomatis masuk Mutasi Internal</p>
+                    <input id="file-cashflow" type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="onCashflowFileSelected(event)" />
+                  </label>
+
+                  <div class="grid grid-cols-2 gap-2">
+                    <label class="flex items-center gap-2 bg-cardDark border border-borderDark rounded-lg px-2.5 py-1.5 cursor-pointer">
+                      <input type="radio" name="cfAccountCurrency" value="USD" checked class="accent-accentBlue" />
+                      <span class="text-[11px] text-gray-200">Standard (USD)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-cardDark border border-borderDark rounded-lg px-2.5 py-1.5 cursor-pointer">
+                      <input type="radio" name="cfAccountCurrency" value="USC" class="accent-accentBlue" />
+                      <span class="text-[11px] text-amber-300">Cent (USC → ÷100)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-cardDark border border-borderDark rounded-lg px-2.5 py-1.5 cursor-pointer">
+                      <input type="radio" name="cfAccountCurrency" value="IDR" class="accent-accentBlue" />
+                      <span class="text-[11px] text-gray-200">Standard (IDR)</span>
+                    </label>
+                    <label class="flex items-center gap-2 bg-cardDark border border-borderDark rounded-lg px-2.5 py-1.5 cursor-pointer">
+                      <input type="radio" name="cfAccountCurrency" value="IDC" class="accent-accentBlue" />
+                      <span class="text-[11px] text-amber-300">Cent (IDC → ÷100)</span>
+                    </label>
+                  </div>
+
+                  <button onclick="processCashflowUpload()" class="w-full py-2 rounded-lg bg-gray-800 hover:bg-gray-700 border border-borderDark text-white font-semibold text-xs transition">
+                    Upload & Proses File Deposit / WD
+                  </button>
+                  <p id="import-cf-status" class="text-[11px] text-gray-400 text-center">Menunggu file dipilih.</p>
+                </div>
+              </details>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: TRADE LOG -->
+        <section id="view-tradelog" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1 flex-1" id="pair-filter-bar"></div>
+            <button onclick="openAddTradeModal()" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-accentGreen text-bgDark font-semibold">+ Input</button>
+          </div>
+
+          <div class="grid grid-cols-4 gap-1.5 bg-cardDark p-1 rounded-xl border border-borderDark">
+            <button onclick="setStatusFilter('ALL')" data-status="ALL" class="status-btn text-[11px] py-1.5 rounded-lg font-medium bg-accentBlue text-white">All</button>
+            <button onclick="setStatusFilter('WIN')" data-status="WIN" class="status-btn text-[11px] py-1.5 rounded-lg font-medium text-gray-400">Win</button>
+            <button onclick="setStatusFilter('LOSS')" data-status="LOSS" class="status-btn text-[11px] py-1.5 rounded-lg font-medium text-gray-400">Loss</button>
+            <button onclick="setStatusFilter('BE')" data-status="BE" class="status-btn text-[11px] py-1.5 rounded-lg font-medium text-gray-400">BE</button>
+          </div>
+
+          <div id="trade-list" class="space-y-2"></div>
+        </section>
+
+        <!-- VIEW 4: CASHFLOW & REKENING -->
+        <section id="view-cashflow" class="hidden space-y-4">
+          <!-- Motivational Quote Banner -->
+          <div class="bg-gradient-to-r from-accentGreen/15 via-cardDark to-accentBlue/15 border border-accentGreen/35 rounded-xl p-4 text-center">
+            <p class="text-sm md:text-base font-bold text-white tracking-wide">
+              “Harus Kaya dengan cara apapun, tanpa mencuri dan berjudi”
+            </p>
+            <p class="text-[10px] text-accentGreen mt-1 uppercase tracking-widest font-semibold">Disiplin • Risk Management • Konsisten</p>
+          </div>
+
+          <!-- Real Cash KPI Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Real Cash di Rekening</p>
+              <p id="cf-real-balance" class="text-base md:text-lg font-bold text-accentBlue tabular-nums mt-0.5">Rp 0</p>
+              <p class="text-[10px] text-gray-500 mt-0.5">Masuk − Keluar</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Real Cash Masuk Rekening</p>
+              <p id="cf-real-in" class="text-base md:text-lg font-bold text-accentGreen tabular-nums mt-0.5">Rp 0</p>
+              <p id="cf-real-in-usd" class="text-[10px] text-gray-400 tabular-nums mt-0.5">WD Selesai: $0.00</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Real Cash Keluar Rekening</p>
+              <p id="cf-real-out" class="text-base md:text-lg font-bold text-accentRed tabular-nums mt-0.5">Rp 0</p>
+              <p id="cf-real-out-detail" class="text-[10px] text-gray-400 tabular-nums mt-0.5">Deposit + Biaya Tetap</p>
+            </div>
+            <div class="bg-cardDark border border-borderDark rounded-xl p-3">
+              <p class="text-[11px] text-gray-400">Bisa Ditarik (Pending Settlement)</p>
+              <p id="cf-pending-idr" class="text-base md:text-lg font-bold text-amber-400 tabular-nums mt-0.5">Rp 0</p>
+              <p id="cf-pending-usd" class="text-[10px] text-amber-300/80 tabular-nums mt-0.5">$0.00 belum settle</p>
+            </div>
+          </div>
+
+          <!-- Investment Health Score Card -->
+          <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold text-gray-200">Kesehatan Investasi (Cashflow & Trading)</h3>
+              <span id="inv-health-badge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300">Belum Ada Data</span>
+            </div>
+            <div class="w-full h-2.5 bg-gray-800 rounded-full overflow-hidden">
+              <div id="inv-health-bar" class="h-full bg-accentGreen transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-2 pt-1 text-[11px] text-gray-400 tabular-nums">
+              <span id="cf-deposit-ext">Total Deposit Eksternal: $0.00</span>
+              <span id="cf-wd-ext">Total WD Eksternal: $0.00</span>
+              <span id="cf-internal-count">Mutasi Internal Diabaikan: 0</span>
+            </div>
+          </div>
+
+          <!-- Pending Settlements + Manual Fixed Expense -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-semibold text-gray-200">Pending Settlement (WD Eksternal)</h3>
+                <span id="pending-count" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400">0</span>
+              </div>
+              <div id="pending-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
+            </div>
+
+            <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-3">
+              <h3 class="text-xs font-semibold text-gray-200">Pengeluaran Tetap (VPS / TradingView / WiFi)</h3>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="exp-name" type="text" placeholder="Nama biaya (mis. VPS)" class="bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-accentBlue" />
+                <input id="exp-amount" type="number" placeholder="Nominal (Rp)" class="bg-bgDark border border-borderDark rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-accentBlue" />
+              </div>
+              <button onclick="addExpense()" class="w-full py-2 rounded-lg bg-accentGreen hover:bg-emerald-400 text-bgDark font-semibold text-xs transition">+ Tambah Pengeluaran Tetap</button>
+              <div id="expense-list" class="space-y-1.5 pt-1 max-h-40 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- Recent Cashflow Movements (External Deposit/WD & Internal Transfers) -->
+          <div class="bg-cardDark border border-borderDark rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-semibold text-gray-200">Riwayat Deposit, WD & Mutasi Internal</h3>
+              <button onclick="switchTab('import')" class="text-[10px] text-accentBlue hover:underline">Input / Import WD & Deposit →</button>
+            </div>
+            <div id="cash-movements" class="space-y-2 max-h-72 overflow-y-auto"></div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Modal Edit / Tambah Trade -->
+      <div id="trade-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-cardDark border border-borderDark rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 id="modal-title" class="text-sm font-semibold text-white">Tambah Transaksi</h3>
+            <button onclick="closeTradeModal()" class="text-gray-400 hover:text-white text-sm">✕</button>
+          </div>
+          <input type="hidden" id="edit-trade-id" />
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Tanggal</label>
+              <input id="trade-date" type="date" class="w-full bg-bgDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Pair</label>
+              <input id="trade-pair" type="text" placeholder="BTC/USD" class="w-full bg-bgDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Tipe</label>
+              <select id="trade-type" class="w-full bg-bgDark border border-borderDark rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Lot</label>
+              <input id="trade-lot" type="number" step="0.01" value="0.01" class="w-full bg-bgDark border border-borderDark rounded-lg px-2 py-1.5 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Risk ($)</label>
+              <input id="trade-risk" type="number" step="0.01" value="50" class="w-full bg-bgDark border border-borderDark rounded-lg px-2 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Gross PnL ($)</label>
+              <input id="trade-gross" type="number" step="0.01" value="0" class="w-full bg-bgDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <div>
+              <label class="block text-[10px] text-gray-400 mb-0.5">Fee / Swap ($)</label>
+              <input id="trade-fee" type="number" step="0.01" value="0" class="w-full bg-bgDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="closeTradeModal()" class="flex-1 py-2 rounded-lg border border-borderDark text-xs text-gray-300">Batal</button>
+            <button onclick="saveTradeModal()" class="flex-1 py-2 rounded-lg bg-accentGreen text-bgDark font-semibold text-xs">Simpan</button>
+          </div>
+        </div>
+      </div>
+
+    </div> <!-- End Main Wrapper -->
+
+    <!-- Mobile Bottom Navigation Bar (hidden on desktop md+) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 w-full bg-cardDark/95 backdrop-blur-md border-t border-borderDark px-2 py-2 grid grid-cols-4 gap-1 z-40">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center py-1 rounded-lg text-accentBlue">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">Dashboard</span>
+      </button>
+      <button onclick="switchTab('tradelog')" id="nav-tradelog" class="nav-btn flex flex-col items-center py-1 rounded-lg text-gray-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">Trade Log</span>
+      </button>
+      <button onclick="switchTab('import')" id="nav-import" class="nav-btn flex flex-col items-center py-1 rounded-lg text-gray-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">Import</span>
+      </button>
+      <button onclick="switchTab('cashflow')" id="nav-cashflow" class="nav-btn flex flex-col items-center py-1 rounded-lg text-gray-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+        <span class="text-[10px] mt-0.5 font-medium">Cashflow</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const APP_PIN = '160300';
+
+    function verifyPin(event) {
+      if (event) event.preventDefault();
+      const inputEl = document.getElementById('pin-input');
+      const errEl = document.getElementById('pin-error');
+      const overlay = document.getElementById('pin-overlay');
+      if (inputEl.value.trim() === APP_PIN) {
+        errEl.classList.add('hidden');
+        overlay.classList.add('hidden');
+        inputEl.value = '';
+      } else {
+        errEl.classList.remove('hidden');
+        inputEl.value = '';
+        inputEl.focus();
+      }
+    }
+
+    const STORAGE_KEY = 'ak_investment_v7';
+
+    const emptyState = {
+      trades: [],
+      cashflows: [], // { id, date, kind: 'DEPOSIT'|'WD'|'INTERNAL', method, amountUSD, amountIDR, status: 'SETTLED'|'PENDING', accType }
+      expenses: [],  // { id, name, amountIDR, date }
+      idrRate: 16000
+    };
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(emptyState));
+    let activePair = 'ALL';
+    let activeStatus = 'ALL';
+    let profitChartInstance = null;
+    let winrateDonutInstance = null;
+    let pendingTradesFile = null;
+    let pendingCashflowFile = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resetEmptyData() {
+      if (!confirm('Kosongkan semua data transaksi, deposit/WD, dan pengeluaran?')) return;
+      const keepRate = state.idrRate || 16000;
+      state = JSON.parse(JSON.stringify(emptyState));
+      state.idrRate = keepRate;
+      saveState();
+      activePair = 'ALL';
+      activeStatus = 'ALL';
+      renderAll();
+    }
+
+    function getRate() {
+      return Math.max(1, Number(state.idrRate) || 16000);
+    }
+
+    function onManualRateChange() {
+      const val = Number(document.getElementById('opt-idr-rate').value);
+      if (val > 0) {
+        state.idrRate = val;
+        saveState();
+        updateRateUI('Kurs manual');
+        updateManualCfPreview();
+        renderAll();
+      }
+    }
+
+    function updateRateUI(statusText) {
+      const rate = getRate();
+      const formatted = 'Rp ' + Math.round(rate).toLocaleString('id-ID');
+      const inputEl = document.getElementById('opt-idr-rate');
+      if (inputEl) inputEl.value = Math.round(rate);
+      const badge = document.getElementById('live-rate-badge');
+      if (badge) badge.textContent = `1 USD = ${formatted}`;
+      const sideText = document.getElementById('sidebar-rate-text');
+      if (sideText) sideText.textContent = formatted;
+      const sideStatus = document.getElementById('sidebar-rate-status');
+      if (sideStatus) sideStatus.textContent = statusText;
+      const infoEl = document.getElementById('rate-fetch-info');
+      if (infoEl) infoEl.textContent = `${statusText} (1 USD = ${formatted})`;
+    }
+
+    async function fetchLiveRate() {
+      updateRateUI('Memperbarui kurs...');
+      try {
+        // Primary: Frankfurter API (free, no key, CORS enabled)
+        const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=IDR');
+        if (!res.ok) throw new Error('Frankfurter failed');
+        const data = await res.json();
+        if (data && data.rates && data.rates.IDR) {
+          state.idrRate = Number(data.rates.IDR);
+          saveState();
+          updateRateUI(`Live (${data.date || 'hari ini'})`);
+          updateManualCfPreview();
+          renderAll();
+          return;
+        }
+        throw new Error('Invalid format');
+      } catch (_) {
+        try {
+          // Fallback: open.er-api.com
+          const res2 = await fetch('https://open.er-api.com/v6/latest/USD');
+          if (!res2.ok) throw new Error('Fallback failed');
+          const data2 = await res2.json();
+          if (data2 && data2.rates && data2.rates.IDR) {
+            state.idrRate = Number(data2.rates.IDR);
+            saveState();
+            updateRateUI('Live (real-time)');
+            updateManualCfPreview();
+            renderAll();
+            return;
+          }
+        } catch (err) {
+          updateRateUI('Offline — pakai kurs manual');
+        }
+      }
+    }
+
+    function normalizeDate(raw) {
+      if (!raw) return '';
+      if (raw instanceof Date && !isNaN(raw.getTime())) return raw.toISOString().slice(0, 10);
+      if (typeof raw === 'number' && raw > 20000) {
+        // Excel serial date
+        const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
+        if (!isNaN(d.getTime())) return d.toISOString().slice(0, 10);
+      }
+      const s = String(raw).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+      const d = new Date(s.replace(/\./g, '-'));
+      if (isNaN(d.getTime())) return '';
+      return d.toISOString().slice(0, 10);
+    }
+
+    function formatIDR(num) {
+      const sign = num < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.round(Math.abs(num)).toLocaleString('id-ID');
+    }
+
+    function formatUSD(num) {
+      const sign = num < 0 ? '-' : '';
+      return sign + '$' + Math.abs(num).toFixed(2);
+    }
+
+    function pickValue(row, keys) {
+      for (const k of Object.keys(row)) {
+        const lower = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (keys.includes(lower)) return row[k];
+      }
+      return undefined;
+    }
+
+    function convertToStandardUSD(val, accType) {
+      const clean = String(val ?? '0').replace(/[^0-9.,-]/g, '').replace(',', '.');
+      const num = Number(clean) || 0;
+      const rate = getRate();
+      if (accType === 'USC') return num / 100;
+      if (accType === 'IDR') return num / rate;
+      if (accType === 'IDC') return (num / 100) / rate;
+      return num;
+    }
+
+    function switchTab(tab) {
+      const titles = {
+        dashboard: 'Dashboard & BEP',
+        tradelog: 'Trade Log (Edit & Hapus)',
+        import: 'Import Data',
+        cashflow: 'Cashflow & Rekening'
+      };
+      document.getElementById('header-subtitle').textContent = titles[tab];
+      ['dashboard', 'tradelog', 'import', 'cashflow'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`nav-${t}`);
+        if (btn) {
+          btn.classList.toggle('text-accentBlue', t === tab);
+          btn.classList.toggle('text-gray-400', t !== tab);
+        }
+        const sideBtn = document.getElementById(`side-${t}`);
+        if (sideBtn) {
+          if (t === tab) {
+            sideBtn.className = 'side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium bg-accentBlue/15 text-accentBlue border border-accentBlue/25 transition';
+          } else {
+            sideBtn.className = 'side-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-gray-800/60 border border-transparent transition';
+          }
+        }
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'cashflow') renderCashflow();
+    }
+
+    function renderDashboard() {
+      const rate = getRate();
+      let grossWin = 0;
+      let netTotal = 0;
+      let wins = 0;
+      let losses = 0;
+      let draws = 0;
+
+      const startVal = document.getElementById('period-start').value;
+      const endVal = document.getElementById('period-end').value;
+
+      const dailyMap = new Map();
+      const sortedTrades = [...state.trades].sort((a, b) => normalizeDate(a.date).localeCompare(normalizeDate(b.date)));
+
+      sortedTrades.forEach(t => {
+        const net = Number(t.gross || 0) + Number(t.fee || 0);
+        if (t.gross > 0) grossWin += Number(t.gross);
+        if (net > 0.009) wins++;
+        else if (net < -0.009) losses++;
+        else draws++;
+        netTotal += net;
+
+        const iso = normalizeDate(t.date);
+        if (!iso) return;
+        if (startVal && iso < startVal) return;
+        if (endVal && iso > endVal) return;
+
+        dailyMap.set(iso, (dailyMap.get(iso) || 0) + net);
+      });
+
+      const totalTrades = state.trades.length;
+      const wr = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
+      const lossPct = totalTrades > 0 ? (losses / totalTrades) * 100 : 0;
+      const drawPct = totalTrades > 0 ? (draws / totalTrades) * 100 : 0;
+      const expectancy = totalTrades > 0 ? netTotal / totalTrades : 0;
+
+      // External Deposit & WD (ignoring INTERNAL transfers)
+      const extDepositsUSD = state.cashflows
+        .filter(c => c.kind === 'DEPOSIT')
+        .reduce((s, c) => s + Number(c.amountUSD || 0), 0);
+      const extWDSettledIDR = state.cashflows
+        .filter(c => c.kind === 'WD' && c.status === 'SETTLED')
+        .reduce((s, c) => s + Number(c.amountIDR || c.amountUSD * rate), 0);
+
+      // Update Top KPIs
+      document.getElementById('kpi-gross').textContent = formatUSD(grossWin);
+      document.getElementById('kpi-gross-idr').textContent = `≈ ${formatIDR(grossWin * rate)}`;
+      document.getElementById('kpi-net').textContent = formatUSD(netTotal);
+      document.getElementById('kpi-net').className = `text-lg font-bold tabular-nums mt-0.5 ${netTotal > 0 ? 'text-accentGreen' : netTotal < 0 ? 'text-accentRed' : 'text-white'}`;
+      document.getElementById('kpi-net-idr').textContent = `≈ ${formatIDR(netTotal * rate)}`;
+      document.getElementById('kpi-settled-idr').textContent = formatIDR(extWDSettledIDR);
+      document.getElementById('kpi-capital-usd').textContent = formatUSD(extDepositsUSD);
+      document.getElementById('kpi-capital-idr').textContent = `≈ ${formatIDR(extDepositsUSD * rate)}`;
+
+      // Update Winrate Stats
+      document.getElementById('donut-wr-text').textContent = `${wr.toFixed(1)}%`;
+      document.getElementById('stat-win-count').textContent = wins;
+      document.getElementById('stat-win-pct').textContent = `${wr.toFixed(1)}% dari total`;
+      document.getElementById('stat-loss-count').textContent = losses;
+      document.getElementById('stat-loss-pct').textContent = `${lossPct.toFixed(1)}% dari total`;
+      document.getElementById('stat-draw-count').textContent = draws;
+      document.getElementById('stat-draw-pct').textContent = `${drawPct.toFixed(1)}% dari total`;
+      document.getElementById('stat-total-count').textContent = totalTrades;
+      document.getElementById('kpi-expectancy').textContent = `Expectancy: ${expectancy >= 0 ? '+' : ''}${formatUSD(expectancy)}`;
+
+      // Winrate Donut Chart
+      const donutCtx = document.getElementById('winrateDonutChart').getContext('2d');
+      if (winrateDonutInstance) winrateDonutInstance.destroy();
+      const donutData = totalTrades === 0 ? [1] : [wins, losses, draws];
+      const donutColors = totalTrades === 0 ? ['#1f2937'] : ['#10b981', '#ef4444', '#6b7280'];
+      winrateDonutInstance = new Chart(donutCtx, {
+        type: 'doughnut',
+        data: {
+          labels: totalTrades === 0 ? ['Kosong'] : ['Win', 'Lose', 'Draw'],
+          datasets: [{
+            data: donutData,
+            backgroundColor: donutColors,
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '72%',
+          plugins: { legend: { display: false }, tooltip: { enabled: totalTrades > 0 } }
+        }
+      });
+
+      // Line Profit Growth Chart
+      const labels = [...dailyMap.keys()];
+      let runningProfit = 0;
+      const cumulativeProfit = labels.map(d => {
+        runningProfit += dailyMap.get(d);
+        return Number(runningProfit.toFixed(2));
+      });
+
+      const trendBadge = document.getElementById('trend-badge');
+      const summaryEl = document.getElementById('period-summary');
+      if (cumulativeProfit.length === 0) {
+        summaryEl.textContent = 'Belum ada data profit pada periode ini';
+        trendBadge.textContent = 'Datar';
+        trendBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400';
+      } else {
+        const first = cumulativeProfit[0];
+        const last = cumulativeProfit[cumulativeProfit.length - 1];
+        const delta = last - first;
+        summaryEl.textContent = `Profit periode: ${last >= 0 ? '+' : ''}${formatUSD(last)} (Δ ${delta >= 0 ? '+' : ''}${formatUSD(delta)})`;
+        if (delta > 0.001) {
+          trendBadge.textContent = 'Naik ↑';
+          trendBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accentGreen/15 text-accentGreen';
+        } else if (delta < -0.001) {
+          trendBadge.textContent = 'Menurun ↓';
+          trendBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-accentRed/15 text-accentRed';
+        } else {
+          trendBadge.textContent = 'Datar';
+          trendBadge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-300';
+        }
+      }
+
+      const ctx = document.getElementById('profitLineChart').getContext('2d');
+      if (profitChartInstance) profitChartInstance.destroy();
+      const lineColor = cumulativeProfit.length && cumulativeProfit[cumulativeProfit.length - 1] < 0 ? '#ef4444' : '#10b981';
+
+      profitChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Pertumbuhan Profit ($)',
+              data: cumulativeProfit,
+              borderColor: lineColor,
+              backgroundColor: lineColor === '#10b981' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+              fill: true,
+              tension: 0.3,
+              pointRadius: 3.5,
+              pointBackgroundColor: lineColor,
+              pointBorderColor: '#0b0e14',
+              pointBorderWidth: 1.5
+            },
+            {
+              label: 'BEP 0',
+              data: labels.map(() => 0),
+              borderColor: '#6b7280',
+              borderDash: [4, 4],
+              borderWidth: 1,
+              pointRadius: 0,
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: '#9ca3af', font: { size: 9 } }, grid: { display: false } },
+            y: { ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { color: '#1f2937' } }
+          }
+        }
+      });
+
+      // BEP Recovery / ROE Modal Card
+      const badge = document.getElementById('bep-roe-badge');
+      const label = document.getElementById('bep-roe-label');
+      const valUsd = document.getElementById('bep-roe-value-usd');
+      const valIdr = document.getElementById('bep-roe-value-idr');
+      const note = document.getElementById('bep-roe-note');
+
+      if (totalTrades === 0 && extDepositsUSD === 0) {
+        badge.textContent = 'Netral';
+        badge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300';
+        label.textContent = 'Kebutuhan Profit untuk BEP';
+        valUsd.textContent = '$0.00';
+        valUsd.className = 'text-xl font-bold text-white tabular-nums mt-0.5';
+        valIdr.textContent = '≈ Rp 0';
+        note.textContent = 'Belum ada catatan transaksi trading. Impor file transaksi di menu Import untuk mulai menghitung BEP atau ROE.';
+      } else if (netTotal < -0.009) {
+        const needed = Math.abs(netTotal);
+        badge.textContent = 'Drawdown / Perlu Recovery';
+        badge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-accentRed/15 text-accentRed';
+        label.textContent = 'Total Profit yang Dibutuhkan untuk BEP';
+        valUsd.textContent = formatUSD(needed);
+        valUsd.className = 'text-xl font-bold text-accentRed tabular-nums mt-0.5';
+        valIdr.textContent = `≈ ${formatIDR(needed * rate)}`;
+        const pctDown = extDepositsUSD > 0 ? (needed / extDepositsUSD) * 100 : 0;
+        note.textContent = extDepositsUSD > 0
+          ? `Akun sedang minus ${pctDown.toFixed(2)}% dari modal deposit eksternal (${formatUSD(extDepositsUSD)}). Kejar profit sebesar ${formatUSD(needed)} untuk kembali ke titik BEP.`
+          : `Akun sedang minus ${formatUSD(needed)}. Impor data deposit eksternal untuk melihat persentase drawdown terhadap modal.`;
+      } else {
+        const roePct = extDepositsUSD > 0 ? (netTotal / extDepositsUSD) * 100 : null;
+        badge.textContent = 'Profitable / Di Atas BEP';
+        badge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-accentGreen/15 text-accentGreen';
+        label.textContent = roePct !== null ? 'ROE (Return on Equity / Modal)' : 'Total Net Profit';
+        valUsd.textContent = roePct !== null ? `+${roePct.toFixed(2)}%` : `+${formatUSD(netTotal)}`;
+        valUsd.className = 'text-xl font-bold text-accentGreen tabular-nums mt-0.5';
+        valIdr.textContent = `Profit bersih: +${formatUSD(netTotal)} (≈ ${formatIDR(netTotal * rate)})`;
+        note.textContent = roePct !== null
+          ? `Mantap! Dari total modal deposit eksternal ${formatUSD(extDepositsUSD)}, Anda sudah mencetak ROE sebesar +${roePct.toFixed(2)}%.`
+          : `Trading Anda surplus +${formatUSD(netTotal)}. Impor riwayat Deposit/WD eksternal agar persentase ROE dari modal bisa dihitung otomatis.`;
+      }
+    }
+
+    function setPairFilter(pair) {
+      activePair = pair;
+      renderTradeLog();
+    }
+
+    function setStatusFilter(status) {
+      activeStatus = status;
+      document.querySelectorAll('.status-btn').forEach(btn => {
+        const active = btn.dataset.status === status;
+        btn.className = `status-btn text-[11px] py-1.5 rounded-lg font-medium ${active ? 'bg-accentBlue text-white' : 'text-gray-400'}`;
+      });
+      renderTradeLog();
+    }
+
+    function openAddTradeModal() {
+      document.getElementById('modal-title').textContent = 'Tambah Transaksi';
+      document.getElementById('edit-trade-id').value = '';
+      document.getElementById('trade-date').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('trade-pair').value = '';
+      document.getElementById('trade-type').value = 'BUY';
+      document.getElementById('trade-lot').value = '0.01';
+      document.getElementById('trade-risk').value = '50';
+      document.getElementById('trade-gross').value = '0';
+      document.getElementById('trade-fee').value = '0';
+      document.getElementById('trade-modal').classList.remove('hidden');
+    }
+
+    function editTrade(id) {
+      const t = state.trades.find(item => item.id === id);
+      if (!t) return;
+      document.getElementById('modal-title').textContent = `Edit Transaksi #${t.id}`;
+      document.getElementById('edit-trade-id').value = t.id;
+      document.getElementById('trade-date').value = normalizeDate(t.date);
+      document.getElementById('trade-pair').value = t.pair;
+      document.getElementById('trade-type').value = t.type;
+      document.getElementById('trade-lot').value = t.lot;
+      document.getElementById('trade-risk').value = t.risk;
+      document.getElementById('trade-gross').value = t.gross;
+      document.getElementById('trade-fee').value = t.fee;
+      document.getElementById('trade-modal').classList.remove('hidden');
+    }
+
+    function closeTradeModal() {
+      document.getElementById('trade-modal').classList.add('hidden');
+    }
+
+    function saveTradeModal() {
+      const editId = document.getElementById('edit-trade-id').value;
+      const payload = {
+        id: editId || String(Math.floor(10000 + Math.random() * 90000)),
+        date: document.getElementById('trade-date').value || new Date().toISOString().slice(0, 10),
+        pair: (document.getElementById('trade-pair').value || 'BTCUSD').toUpperCase().trim(),
+        type: document.getElementById('trade-type').value,
+        lot: Number(document.getElementById('trade-lot').value || 0.01),
+        risk: Number(document.getElementById('trade-risk').value || 50),
+        gross: Number(document.getElementById('trade-gross').value || 0),
+        fee: Number(document.getElementById('trade-fee').value || 0)
+      };
+
+      if (editId) {
+        const idx = state.trades.findIndex(item => item.id === editId);
+        if (idx !== -1) state.trades[idx] = payload;
+      } else {
+        state.trades.unshift(payload);
+      }
+
+      saveState();
+      closeTradeModal();
+      renderAll();
+    }
+
+    function deleteTrade(id) {
+      state.trades = state.trades.filter(item => item.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderTradeLog() {
+      const uniquePairs = ['ALL', ...new Set(state.trades.map(t => t.pair.toUpperCase()))];
+      const filterBar = document.getElementById('pair-filter-bar');
+      filterBar.innerHTML = uniquePairs.map(p => {
+        const isActive = activePair === p;
+        return `<button onclick="setPairFilter('${p}')" class="shrink-0 text-[11px] px-3 py-1 rounded-full border transition ${isActive ? 'bg-accentBlue border-accentBlue text-white font-semibold' : 'bg-cardDark border-borderDark text-gray-400'}">${p}</button>`;
+      }).join('');
+
+      const filtered = state.trades.filter(t => {
+        const net = Number(t.gross || 0) + Number(t.fee || 0);
+        const status = net > 0.009 ? 'WIN' : net < -0.009 ? 'LOSS' : 'BE';
+        const matchPair = activePair === 'ALL' || t.pair.toUpperCase() === activePair;
+        const matchStatus = activeStatus === 'ALL' || status === activeStatus;
+        return matchPair && matchStatus;
+      });
+
+      const listEl = document.getElementById('trade-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-cardDark border border-borderDark rounded-xl p-5 text-center space-y-2"><p class="text-xs text-gray-400">Belum ada transaksi tercatat.</p><button onclick="switchTab('import')" class="text-xs px-3 py-1.5 rounded-lg bg-accentGreen text-bgDark font-semibold">Import File Transaksi</button></div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(t => {
+        const net = Number(t.gross || 0) + Number(t.fee || 0);
+        const rMult = t.risk ? (net / t.risk) : 0;
+        const status = net > 0.009 ? 'WIN' : net < -0.009 ? 'LOSS' : 'BE';
+        const badgeClass = status === 'WIN'
+          ? 'bg-accentGreen/15 text-accentGreen'
+          : status === 'LOSS'
+            ? 'bg-accentRed/15 text-accentRed'
+            : 'bg-gray-700 text-gray-300';
+        const isBTC = t.pair.toUpperCase().includes('BTC');
+        return `
+          <div class="bg-cardDark border border-borderDark rounded-xl p-3 flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-bold ${isBTC ? 'text-amber-400' : 'text-white'}">${t.pair}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-800 ${t.type === 'BUY' ? 'text-accentBlue' : 'text-accentRed'}">${t.type}</span>
+                <span class="text-[10px] text-gray-400">${t.lot} Lot</span>
+                ${t.accType ? `<span class="text-[9px] px-1.5 py-0.5 rounded ${t.accType === 'USC' || t.accType === 'IDC' ? 'bg-amber-500/15 text-amber-300' : 'bg-gray-800 text-gray-400'}">${t.accType}</span>` : ''}
+              </div>
+              <p class="text-[11px] mt-1 tabular-nums ${net >= 0 ? 'text-accentGreen' : 'text-accentRed'}">
+                Net: ${net >= 0 ? '+' : ''}${formatUSD(net)} (${rMult >= 0 ? '+' : ''}${rMult.toFixed(2)}R)
+              </p>
+              <p class="text-[10px] text-gray-500 tabular-nums">Fee: ${formatUSD(t.fee)} • #${t.id}</p>
+            </div>
+            <div class="text-right space-y-1.5 shrink-0">
+              <div class="flex items-center justify-end gap-1.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeClass}">${status}</span>
+              </div>
+              <p class="text-[10px] text-gray-500">${t.date}</p>
+              <div class="flex items-center justify-end gap-1 pt-0.5">
+                <button onclick="editTrade('${t.id}')" class="text-[10px] px-2 py-0.5 rounded bg-accentBlue/15 text-accentBlue hover:bg-accentBlue/25 font-medium">Edit</button>
+                <button onclick="deleteTrade('${t.id}')" class="text-[10px] px-2 py-0.5 rounded bg-accentRed/15 text-accentRed hover:bg-accentRed/25 font-medium">Hapus</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Manual Deposit / WD / Transfer Account Handlers
+    function onManualCfKindChange() {
+      const kind = document.getElementById('manual-cf-kind').value;
+      const statusWrap = document.getElementById('manual-cf-status-wrap');
+      if (statusWrap) statusWrap.classList.toggle('hidden', kind !== 'WD');
+      const methodEl = document.getElementById('manual-cf-method');
+      if (methodEl) {
+        if (kind === 'INTERNAL') methodEl.placeholder = 'mis. Standard → Cent / Antar Akun';
+        else if (kind === 'WD') methodEl.placeholder = 'mis. BCA / Mandiri / QRIS';
+        else methodEl.placeholder = 'mis. QRIS / BCA / Mandiri / VA';
+      }
+    }
+
+    function updateManualCfPreview() {
+      const rawAmt = Number(document.getElementById('manual-cf-amount')?.value || 0);
+      const curr = document.getElementById('manual-cf-currency')?.value || 'IDR';
+      const rate = getRate();
+      const usd = Math.abs(convertToStandardUSD(rawAmt, curr));
+      const idr = usd * rate;
+      const previewEl = document.getElementById('manual-cf-preview');
+      if (previewEl) {
+        previewEl.textContent = `Konversi: ${formatUSD(usd)} ≈ ${formatIDR(idr)}`;
+      }
+    }
+
+    function addManualCashflow() {
+      const kind = document.getElementById('manual-cf-kind').value;
+      const date = document.getElementById('manual-cf-date').value || new Date().toISOString().slice(0, 10);
+      const accType = document.getElementById('manual-cf-currency').value;
+      const rawAmt = Number(document.getElementById('manual-cf-amount').value);
+      const methodInput = document.getElementById('manual-cf-method').value.trim();
+      const wdStatus = document.getElementById('manual-cf-status').value;
+      const msgEl = document.getElementById('manual-cf-msg');
+
+      if (!rawAmt || rawAmt <= 0) {
+        msgEl.textContent = 'Masukkan nominal lebih dari 0.';
+        msgEl.className = 'text-[11px] text-accentRed text-center';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+
+      const rate = getRate();
+      const amtUSD = Math.abs(convertToStandardUSD(rawAmt, accType));
+      const amtIDR = Math.round(amtUSD * rate);
+      const defaultMethod = kind === 'INTERNAL' ? 'Transfer Internal Exness' : kind === 'WD' ? 'Withdraw Bank / E-Wallet' : 'Deposit Bank / QRIS';
+
+      state.cashflows.unshift({
+        id: 'CF-MAN-' + Date.now(),
+        date,
+        kind,
+        method: methodInput || defaultMethod,
+        amountUSD: Number(amtUSD.toFixed(2)),
+        amountIDR: accType === 'IDR' ? Math.round(rawAmt) : amtIDR,
+        status: kind === 'WD' ? wdStatus : 'SETTLED',
+        accType
+      });
+
+      document.getElementById('manual-cf-amount').value = '';
+      document.getElementById('manual-cf-method').value = '';
+      updateManualCfPreview();
+      saveState();
+      renderAll();
+
+      const labelKind = kind === 'INTERNAL' ? 'Transfer Account (Internal)' : kind === 'WD' ? `WD (${wdStatus})` : 'Deposit';
+      msgEl.textContent = `✓ Berhasil menyimpan ${labelKind} ${accType} (${formatUSD(amtUSD)}).`;
+      msgEl.className = 'text-[11px] text-accentGreen text-center';
+      msgEl.classList.remove('hidden');
+    }
+
+    // Two-step File Selection Handlers (do NOT auto-import until Upload button is clicked)
+    function onTradesFileSelected(event) {
+      pendingTradesFile = event.target.files[0] || null;
+      const nameEl = document.getElementById('selected-trades-name');
+      const statusEl = document.getElementById('import-trades-status');
+      if (pendingTradesFile) {
+        nameEl.textContent = `File siap: ${pendingTradesFile.name}`;
+        statusEl.textContent = 'Pilih tipe akun di atas, lalu tekan tombol "Upload & Proses Transaksi Pair".';
+        statusEl.className = 'text-[11px] text-accentBlue text-center';
+      } else {
+        nameEl.textContent = 'Pilih file transaksi (.xlsx, .xls, .csv)';
+        statusEl.textContent = 'Menunggu file dipilih.';
+        statusEl.className = 'text-[11px] text-gray-400 text-center';
+      }
+    }
+
+    function onCashflowFileSelected(event) {
+      pendingCashflowFile = event.target.files[0] || null;
+      const nameEl = document.getElementById('selected-cf-name');
+      const statusEl = document.getElementById('import-cf-status');
+      if (pendingCashflowFile) {
+        nameEl.textContent = `File siap: ${pendingCashflowFile.name}`;
+        statusEl.textContent = 'Pilih tipe akun di atas, lalu tekan tombol "Upload & Proses File Deposit / WD".';
+        statusEl.className = 'text-[11px] text-accentBlue text-center';
+      } else {
+        nameEl.textContent = 'Pilih file riwayat Deposit/WD (.xlsx, .xls, .csv)';
+        statusEl.textContent = 'Menunggu file dipilih.';
+        statusEl.className = 'text-[11px] text-gray-400 text-center';
+      }
+    }
+
+    function processTradesUpload() {
+      const statusEl = document.getElementById('import-trades-status');
+      if (!pendingTradesFile) {
+        statusEl.textContent = 'Silakan pilih file transaksi terlebih dahulu.';
+        statusEl.className = 'text-[11px] text-accentRed text-center';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet);
+          const dedup = document.getElementById('opt-dedup').checked;
+          const accType = document.querySelector('input[name="tradeAccountCurrency"]:checked')?.value || 'USD';
+          let added = 0;
+
+          rows.forEach((r, i) => {
+            const rawType = String(pickValue(r, ['type', 'action', 'direction', 'side']) || 'BUY').toUpperCase();
+            if (rawType.includes('BALANCE') || rawType.includes('DEPOSIT') || rawType.includes('WITHDRAW')) return;
+            const rawPair = pickValue(r, ['symbol', 'pair', 'instrument', 'item', 'asset']);
+            if (!rawPair) return;
+            const pair = String(rawPair).toUpperCase().trim();
+            const id = String(pickValue(r, ['ticket', 'ticketid', 'id', 'order', 'deal']) || `IMP-${Date.now()}-${i}`);
+            if (dedup && state.trades.some(t => t.id === id)) return;
+
+            const rawProfit = pickValue(r, ['profit', 'grosspnl', 'pnl', 'netprofit', 'result']);
+            const rawComm = pickValue(r, ['commission', 'comm', 'fee']) || 0;
+            const rawSwap = pickValue(r, ['swap', 'rollover']) || 0;
+            const rawRisk = pickValue(r, ['riskusd', 'risk', 'slmoney']);
+            const rawLot = pickValue(r, ['volume', 'lot', 'lots', 'size', 'qty']) || 0.01;
+            const rawDate = pickValue(r, ['closetime', 'time', 'date', 'closedate', 'opentime']);
+
+            state.trades.unshift({
+              id,
+              date: normalizeDate(rawDate) || new Date().toISOString().slice(0, 10),
+              pair,
+              type: rawType.includes('SELL') ? 'SELL' : 'BUY',
+              lot: Number(String(rawLot).replace(',', '.')) || 0.01,
+              risk: Number(convertToStandardUSD(rawRisk, accType).toFixed(2)) || 50,
+              gross: Number(convertToStandardUSD(rawProfit, accType).toFixed(2)),
+              fee: Number((convertToStandardUSD(rawComm, accType) + convertToStandardUSD(rawSwap, accType)).toFixed(2)),
+              accType
+            });
+            added++;
+          });
+
+          saveState();
+          renderAll();
+          statusEl.textContent = `Berhasil mengimpor ${added} transaksi (${accType} → Standard USD) dari ${pendingTradesFile.name}.`;
+          statusEl.className = 'text-[11px] text-accentGreen text-center';
+        } catch (err) {
+          statusEl.textContent = 'Gagal membaca file transaksi. Pastikan format .xlsx/.csv valid.';
+          statusEl.className = 'text-[11px] text-accentRed text-center';
+        }
+      };
+      reader.readAsArrayBuffer(pendingTradesFile);
+    }
+
+    function processCashflowUpload() {
+      const statusEl = document.getElementById('import-cf-status');
+      if (!pendingCashflowFile) {
+        statusEl.textContent = 'Silakan pilih file Deposit/WD terlebih dahulu.';
+        statusEl.className = 'text-[11px] text-accentRed text-center';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet);
+          const defaultAcc = document.querySelector('input[name="cfAccountCurrency"]:checked')?.value || 'USD';
+          const rate = getRate();
+          let extAdded = 0;
+          let internalAdded = 0;
+
+          const internalKeywords = ['transfer', 'internal', 'between accounts', 'to account', 'from account', 'exness account', 'mutasi', 'pindah'];
+
+          rows.forEach((r, i) => {
+            const id = String(pickValue(r, ['ticket', 'id', 'transactionid', 'orderid', 'ref']) || `CF-${Date.now()}-${i}`);
+            if (state.cashflows.some(c => c.id === id)) return;
+
+            const typeStr = String(pickValue(r, ['type', 'operation', 'action', 'category', 'transactiontype']) || '').toLowerCase();
+            const methodStr = String(pickValue(r, ['method', 'paymentmethod', 'description', 'comment', 'details', 'note', 'bank']) || '').toLowerCase();
+            const combinedText = `${typeStr} ${methodStr}`;
+
+            const rawAmt = pickValue(r, ['amount', 'profit', 'value', 'nominal', 'total', 'usd', 'idr']);
+            if (rawAmt === undefined || rawAmt === '') return;
+
+            const rowCurr = String(pickValue(r, ['currency', 'curr']) || defaultAcc).toUpperCase().trim();
+            const effectiveAcc = ['USC', 'IDC', 'IDR', 'USD'].includes(rowCurr) ? rowCurr : defaultAcc;
+            const amtUSD = Math.abs(convertToStandardUSD(rawAmt, effectiveAcc));
+            const rawDate = pickValue(r, ['date', 'time', 'closetime', 'createdat', 'timestamp']);
+            const statusStr = String(pickValue(r, ['status', 'state']) || 'done').toLowerCase();
+            const isPending = statusStr.includes('pend') || statusStr.includes('proc') || statusStr.includes('wait');
+
+            let kind = 'DEPOSIT';
+            if (internalKeywords.some(kw => combinedText.includes(kw))) {
+              kind = 'INTERNAL';
+              internalAdded++;
+            } else if (typeStr.includes('withdraw') || typeStr.includes('wd') || Number(String(rawAmt).replace(',', '.')) < 0) {
+              kind = 'WD';
+              extAdded++;
+            } else {
+              kind = 'DEPOSIT';
+              extAdded++;
+            }
+
+            state.cashflows.unshift({
+              id,
+              date: normalizeDate(rawDate) || new Date().toISOString().slice(0, 10),
+              kind,
+              method: String(pickValue(r, ['method', 'paymentmethod', 'description', 'comment', 'bank']) || (kind === 'INTERNAL' ? 'Transfer Internal Exness' : 'Bank / QRIS')).slice(0, 48),
+              amountUSD: Number(amtUSD.toFixed(2)),
+              amountIDR: Math.round(amtUSD * rate),
+              status: kind === 'WD' && isPending ? 'PENDING' : 'SETTLED',
+              accType: effectiveAcc
+            });
+          });
+
+          saveState();
+          renderAll();
+          statusEl.textContent = `Selesai: ${extAdded} Deposit/WD eksternal & ${internalAdded} mutasi internal (diabaikan dari modal).`;
+          statusEl.className = 'text-[11px] text-accentGreen text-center';
+        } catch (err) {
+          statusEl.textContent = 'Gagal membaca file Deposit/WD. Pastikan format .xlsx/.csv valid.';
+          statusEl.className = 'text-[11px] text-accentRed text-center';
+        }
+      };
+      reader.readAsArrayBuffer(pendingCashflowFile);
+    }
+
+    function confirmSettlement(id) {
+      const cf = state.cashflows.find(c => c.id === id);
+      if (!cf) return;
+      cf.status = 'SETTLED';
+      saveState();
+      renderAll();
+    }
+
+    function addExpense() {
+      const name = document.getElementById('exp-name').value.trim();
+      const amount = Number(document.getElementById('exp-amount').value);
+      if (!name || !amount || amount <= 0) return;
+      state.expenses.unshift({
+        id: 'EXP-' + Date.now(),
+        name,
+        amountIDR: amount,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      document.getElementById('exp-name').value = '';
+      document.getElementById('exp-amount').value = '';
+      saveState();
+      renderAll();
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState();
+      renderAll();
+    }
+
+    function renderCashflow() {
+      const rate = getRate();
+      const extDeposits = state.cashflows.filter(c => c.kind === 'DEPOSIT');
+      const extWDs = state.cashflows.filter(c => c.kind === 'WD');
+      const internals = state.cashflows.filter(c => c.kind === 'INTERNAL');
+
+      const totalDepositUSD = extDeposits.reduce((s, c) => s + Number(c.amountUSD || 0), 0);
+      const totalDepositIDR = extDeposits.reduce((s, c) => s + Number(c.amountIDR || c.amountUSD * rate), 0);
+      const settledWDs = extWDs.filter(c => c.status === 'SETTLED');
+      const pendingWDs = extWDs.filter(c => c.status === 'PENDING');
+
+      const totalWDUSD = extWDs.reduce((s, c) => s + Number(c.amountUSD || 0), 0);
+      const realInIDR = settledWDs.reduce((s, c) => s + Number(c.amountIDR || c.amountUSD * rate), 0);
+      const pendingUSD = pendingWDs.reduce((s, c) => s + Number(c.amountUSD || 0), 0);
+      const pendingIDR = pendingWDs.reduce((s, c) => s + Number(c.amountIDR || c.amountUSD * rate), 0);
+
+      const totalExpIDR = state.expenses.reduce((s, e) => s + Number(e.amountIDR || 0), 0);
+      const realOutIDR = totalDepositIDR + totalExpIDR;
+      const realBalanceIDR = realInIDR - realOutIDR;
+
+      document.getElementById('cf-real-balance').textContent = formatIDR(realBalanceIDR);
+      document.getElementById('cf-real-balance').className = `text-base md:text-lg font-bold tabular-nums mt-0.5 ${realBalanceIDR >= 0 ? 'text-accentBlue' : 'text-accentRed'}`;
+      document.getElementById('cf-real-in').textContent = formatIDR(realInIDR);
+      document.getElementById('cf-real-in-usd').textContent = `WD Selesai: ${formatUSD(settledWDs.reduce((s, c) => s + c.amountUSD, 0))}`;
+      document.getElementById('cf-real-out').textContent = formatIDR(realOutIDR);
+      document.getElementById('cf-real-out-detail').textContent = `Dep: ${formatIDR(totalDepositIDR)} + Biaya: ${formatIDR(totalExpIDR)}`;
+      document.getElementById('cf-pending-idr').textContent = formatIDR(pendingIDR);
+      document.getElementById('cf-pending-usd').textContent = `${formatUSD(pendingUSD)} belum settle`;
+
+      document.getElementById('cf-deposit-ext').textContent = `Total Deposit Eksternal: ${formatUSD(totalDepositUSD)}`;
+      document.getElementById('cf-wd-ext').textContent = `Total WD Eksternal: ${formatUSD(totalWDUSD)}`;
+      document.getElementById('cf-internal-count').textContent = `Mutasi Internal Diabaikan: ${internals.length}`;
+
+      // Investment Health Score
+      const healthBar = document.getElementById('inv-health-bar');
+      const healthBadge = document.getElementById('inv-health-badge');
+      if (totalDepositUSD === 0 && state.trades.length === 0) {
+        healthBar.style.width = '0%';
+        healthBadge.textContent = 'Belum Ada Data';
+        healthBadge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300';
+      } else {
+        const netTradeUSD = state.trades.reduce((s, t) => s + Number(t.gross || 0) + Number(t.fee || 0), 0);
+        const recoveryRatio = totalDepositIDR > 0 ? Math.min(100, Math.round((realInIDR / realOutIDR) * 100)) : 50;
+        const score = Math.max(5, Math.min(100, Math.round((recoveryRatio * 0.6) + (netTradeUSD >= 0 ? 40 : 15))));
+        healthBar.style.width = `${score}%`;
+        if (score >= 70) {
+          healthBar.className = 'h-full bg-accentGreen transition-all duration-500';
+          healthBadge.textContent = `Sehat (${score}%)`;
+          healthBadge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-accentGreen/15 text-accentGreen';
+        } else if (score >= 40) {
+          healthBar.className = 'h-full bg-amber-400 transition-all duration-500';
+          healthBadge.textContent = `Waspada (${score}%)`;
+          healthBadge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300';
+        } else {
+          healthBar.className = 'h-full bg-accentRed transition-all duration-500';
+          healthBadge.textContent = `Perlu Evaluasi (${score}%)`;
+          healthBadge.className = 'text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-accentRed/15 text-accentRed';
+        }
+      }
+
+      // Pending List
+      document.getElementById('pending-count').textContent = pendingWDs.length;
+      const pendingEl = document.getElementById('pending-list');
+      if (pendingWDs.length === 0) {
+        pendingEl.innerHTML = `<p class="text-[11px] text-gray-400">Tidak ada WD pending saat ini.</p>`;
+      } else {
+        pendingEl.innerHTML = pendingWDs.map(w => `
+          <div class="bg-bgDark border border-borderDark rounded-lg p-2.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-semibold text-white">WD ${formatUSD(w.amountUSD)}</span>
+              <span class="text-[10px] text-gray-400">${w.date}</span>
+            </div>
+            <p class="text-[10px] text-gray-400 tabular-nums">${w.method} • ≈ ${formatIDR(w.amountIDR || w.amountUSD * rate)}</p>
+            <button onclick="confirmSettlement('${w.id}')" class="w-full py-1.5 rounded-lg bg-accentBlue hover:bg-blue-500 text-white font-semibold text-xs transition">Confirm Settlement (Masuk Bank)</button>
+          </div>
+        `).join('');
+      }
+
+      // Expense List
+      const expEl = document.getElementById('expense-list');
+      if (state.expenses.length === 0) {
+        expEl.innerHTML = `<p class="text-[11px] text-gray-400">Belum ada pengeluaran tetap.</p>`;
+      } else {
+        expEl.innerHTML = state.expenses.map(e => `
+          <div class="flex items-center justify-between py-1.5 border-b border-borderDark/60 last:border-0 text-xs">
+            <div>
+              <span class="text-gray-200">${e.name}</span>
+              <span class="text-[10px] text-gray-500 ml-1.5">${e.date}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-accentRed font-semibold tabular-nums">-${formatIDR(e.amountIDR)}</span>
+              <button onclick="deleteExpense('${e.id}')" class="text-[10px] text-gray-500 hover:text-accentRed">✕</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // All Cash Movements
+      const movEl = document.getElementById('cash-movements');
+      if (state.cashflows.length === 0) {
+        movEl.innerHTML = `<p class="text-[11px] text-gray-400">Belum ada riwayat Deposit/WD. Input manual atau upload file Exness di menu Import.</p>`;
+      } else {
+        movEl.innerHTML = state.cashflows.map(c => {
+          const isInternal = c.kind === 'INTERNAL';
+          const isWD = c.kind === 'WD';
+          const badge = isInternal
+            ? '<span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">MUTASI INTERNAL</span>'
+            : isWD
+              ? `<span class="text-[9px] px-1.5 py-0.5 rounded ${c.status === 'PENDING' ? 'bg-amber-500/15 text-amber-300' : 'bg-accentGreen/15 text-accentGreen'}">WD ${c.status}</span>`
+              : '<span class="text-[9px] px-1.5 py-0.5 rounded bg-accentBlue/15 text-accentBlue">DEPOSIT</span>';
+          const color = isInternal ? 'text-gray-400' : isWD ? 'text-accentGreen' : 'text-accentRed';
+          return `
+            <div class="flex items-center justify-between py-2 border-b border-borderDark/60 last:border-0 gap-2">
+              <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${badge}
+                  <span class="text-xs text-gray-200">${c.method}</span>
+                </div>
+                <p class="text-[10px] text-gray-500 mt-0.5">${c.date} • ${c.accType}</p>
+              </div>
+              <div class="text-right shrink-0 tabular-nums">
+                <p class="text-xs font-semibold ${color}">${isInternal ? '' : isWD ? '+' : '-'}${formatUSD(c.amountUSD)}</p>
+                <p class="text-[10px] text-gray-500">≈ ${formatIDR(c.amountIDR || c.amountUSD * rate)}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderAll() {
+      renderDashboard();
+      renderTradeLog();
+      renderCashflow();
+    }
+
+    // Set default date for manual deposit/WD form
+    const manualCfDateEl = document.getElementById('manual-cf-date');
+    if (manualCfDateEl) manualCfDateEl.value = new Date().toISOString().slice(0, 10);
+
+    updateRateUI('Kurs default');
+    renderAll();
+    fetchLiveRate();
+  </script>
+</body>
+</html>
